@@ -122,7 +122,10 @@ class EnduranceOnlineSource(HorseSource):
             wait_selector="text=RESULTS",
             click_selectors=["text=RESULTS"],
         )
+        # prima prova col parser a tabella, poi col parser "a flusso" (formato reale)
         results = parse_results_table(html, horse_id, id_type)
+        if not results:
+            results = parse_results_flow(html, horse_id, id_type)
         for r in results:
             r.source_url = url
         return results
@@ -307,3 +310,65 @@ def _find_race_name(cells: list[str]) -> Optional[str]:
             best_score = score
             best = c.strip()
     return best
+
+
+# Formato reale EOL: flusso "Rank <X> Km<n> Date<dd/mm/yyyy> Luogo Cat Rider Stato".
+_RECORD_RE = re.compile(
+    r"Rank\s*(?P<rank>OUT|\d+)"
+    r".*?Km\s*(?P<km>[\d.,]+)"
+    r".*?Date\s*(?P<date>\d{2}/\d{2}/\d{4})"
+    r"(?P<tail>.*?)(?=Rank\s*(?:OUT|\d+)|$)",
+    re.I | re.S,
+)
+_STATUS_TAIL_RE = re.compile(
+    r"(Fin\.?|Irr\.?\s*Gait|Irr\.?\s*Metab\w*|Gait|Metab\w*|Lame\w*|"
+    r"Retir\w*|Elim\w*|FTQ|OVT|DSQ|Comp\w*|Qualif\w*)",
+    re.I,
+)
+
+
+def parse_results_flow(html: str, horse_id: str, id_type: str) -> list[RaceResult]:
+    """Parser per il formato "a flusso" reale di enduranceonline.it.
+
+    Ogni gara appare come sequenza di campi etichettati (Rank/Km/Date/.../Stato)
+    invece che come riga di tabella pulita.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    text = soup.get_text(" ", strip=True)
+    results: list[RaceResult] = []
+    seen: set[tuple[str, str]] = set()
+
+    for m in _RECORD_RE.finditer(text):
+        rank = m.group("rank").strip().upper()
+        km = parse_distance_km(m.group("km"))
+        d, mo, y = m.group("date").split("/")
+        race_date = f"{y}-{mo}-{d}"
+        tail = m.group("tail")
+
+        sm = _STATUS_TAIL_RE.search(tail)
+        status_raw = sm.group(1).strip() if sm else ("Rank " + rank)
+        if not sm and rank != "OUT":
+            status_raw = "Finished"  # rank numerico senza note = classificato
+
+        # nome gara: primo pezzo "testuale" del tail (luogo), prima della categoria
+        race_name = None
+        name_m = re.match(r"\s*([A-Za-zÀ-ÿ'()\-. ]{3,40})", tail)
+        if name_m:
+            race_name = re.sub(r"\s+", " ", name_m.group(1)).strip(" -")
+
+        key = (race_date, race_name or "")
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append(RaceResult(
+            horse_id=normalize_id(horse_id),
+            id_type=id_type,
+            race_date=race_date,
+            race_name=race_name,
+            distance_km=km,
+            speed_kmh=None,
+            position=(None if rank == "OUT" else rank),
+            status_raw=status_raw,
+            status_norm=normalize_status(status_raw),
+        ))
+    return results

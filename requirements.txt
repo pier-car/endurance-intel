@@ -7,6 +7,9 @@ lxml>=5.0
 # pip install playwright && python -m playwright install chromium
 playwright>=1.44
 
+# Import genealogie ANICA (PDF pedigree)
+pdfplumber>=0.11
+
 # Dashboard
 streamlit>=1.34
 pandas>=2.0

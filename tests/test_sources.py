@@ -1,5 +1,6 @@
 from endurance_intel.sources.enduranceonline import (
     extract_ids_from_listing, parse_horse_detail, parse_results_table,
+    parse_results_flow,
 )
 from endurance_intel.core.normalize import Status
 
@@ -66,3 +67,26 @@ def test_parse_results_table():
     assert first.status_norm == Status.FINISHER
     second = results[1]
     assert second.status_norm == Status.METABOLIC
+
+
+# Formato reale EOL "a flusso" (come reso dal browser sulla pagina di Quabis II).
+RESULTS_FLOW_HTML = """
+<html><body><div>
+QUABIS II FISE ID 04054N
+Rank OUT Km54,0 Date15/03/2026 Abbasanta (OR) CEN A CAREDDU Chiara Irr. Gait (2)
+Rank OUT Km100,0 Date20/04/2025 Santu Lussurgiu (OR) CEI1* ROSSI Marco Irr. Metabolic
+Rank 3 Km90,0 Date10/05/2024 Ghilarza (OR) CEN B BIANCHI Ann Fin.
+</div></body></html>
+"""
+
+
+def test_parse_results_flow():
+    results = parse_results_flow(RESULTS_FLOW_HTML, "04054N", "FISE")
+    assert len(results) == 3
+    assert results[0].distance_km == 54.0
+    assert results[0].race_date == "2026-03-15"
+    assert results[0].status_norm == Status.GAIT
+    assert results[1].distance_km == 100.0
+    assert results[1].status_norm == Status.METABOLIC
+    assert results[2].position == "3"
+    assert results[2].status_norm == Status.FINISHER

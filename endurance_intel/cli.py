@@ -126,6 +126,22 @@ def cmd_eliminations(args) -> int:
     return 0
 
 
+def cmd_import_anica(args) -> int:
+    from .pipelines import import_anica_pdf
+    from pathlib import Path as _P
+    pdf = _P(args.pdf)
+    if not pdf.exists():
+        print(f"File non trovato: {pdf}", file=sys.stderr)
+        return 1
+    summary = import_anica_pdf(pdf, db_path=args.db)
+    print(f"Importati {summary['imported']} antenati dal pedigree ANICA.")
+    if summary["subject"]:
+        print(f"Soggetto: {summary['subject']}")
+        print("\nProva ora, es.:")
+        print(f'  endurance-intel coi --horse "{summary["subject"]}"')
+    return 0
+
+
 def cmd_info(args) -> int:
     db.init_db(args.db)
     conn = db.connect(args.db)
@@ -193,6 +209,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("info", help="stato del database")
     sp.set_defaults(func=cmd_info)
+
+    sp = sub.add_parser("import-anica", help="importa una genealogia ANICA (PDF)")
+    sp.add_argument("pdf", help="percorso del PDF pedigree ANICA")
+    sp.set_defaults(func=cmd_import_anica)
 
     for name in ("seed", "pedigree", "performance", "run-all"):
         sp = sub.add_parser(name, help=f"pipeline reale: {name} (richiede browser)")

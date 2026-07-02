@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_queue_status ON work_queue(status);
 -- Anagrafica + riferimenti genealogici (FASE 2).
 CREATE TABLE IF NOT EXISTS horses (
     horse_id      TEXT NOT NULL,
-    id_type       TEXT NOT NULL CHECK (id_type IN ('FISE', 'FEI', 'INTERNAL')),
+    id_type       TEXT NOT NULL CHECK (id_type IN ('FISE', 'FEI', 'ANICA', 'INTERNAL')),
     name          TEXT,
     birth_year    INTEGER,
     sex           TEXT,
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_horses_name ON horses(name);
 -- Risultati gara (FASE 3).
 CREATE TABLE IF NOT EXISTS race_results (
     horse_id      TEXT NOT NULL,
-    id_type       TEXT NOT NULL CHECK (id_type IN ('FISE', 'FEI', 'INTERNAL')),
+    id_type       TEXT NOT NULL CHECK (id_type IN ('FISE', 'FEI', 'ANICA', 'INTERNAL')),
     race_date     TEXT,
     race_name     TEXT,
     distance_km   REAL,

@@ -68,6 +68,50 @@ endurance-intel performance   # FASE 3: risultati gara
 
 Il database (`data/endurance.db`) e' l'unico output condiviso da tutte le fasi.
 
+## Provare su un cavallo reale (es. Quabis II)
+
+Quabis II e' su Endurance Online con FISE `04054N` (e FEI `105AG24`). Due strade:
+
+### A) Genealogia da ANICA (consigliata per il COI)
+
+ANICA e' la fonte autorevole del pedigree. Scarica il PDF del pedigree da
+`anicahorse.org` (es. *Quabis Secondo*) e importalo:
+
+```bash
+pip install -e ".[anica]"
+endurance-intel import-anica "C:\percorso\QUABIS_SECONDO.pdf"
+endurance-intel coi --horse "QUABIS SECONDO"          # consanguineita' del cavallo
+endurance-intel coi --sire "ZAIMES" --dam "ARBATAX"    # COI di un accoppiamento
+endurance-intel info
+```
+
+L'importatore ricostruisce l'albero dal PDF (colonna = generazione, posizione
+verticale = padre/madre) usando i codici registro ANICA/ITSB come ID stabili.
+
+### B) Prestazioni da Endurance Online
+
+```bash
+pip install -e ".[browser]"
+python -m playwright install chromium
+# lo scraper apre un browser reale (necessario per il WAF anti-bot)
+endurance-intel run-all --limit 50
+```
+
+> Se un parser non estrae qualcosa, il markup del sito e' cambiato: apri una
+> issue con l'HTML della pagina e si aggiornano i selettori (coperti da test).
+
+## Pubblicare su GitHub
+
+```bash
+# opzione 1 — GitHub CLI
+gh repo create endurance-intel --public --source . --remote origin --push
+
+# opzione 2 — repo creato dal sito, poi:
+git remote add origin https://github.com/<utente>/endurance-intel.git
+git branch -M main
+git push -u origin main
+```
+
 ## Test
 
 ```bash
