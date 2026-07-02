@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endurance-intel"
+version = "0.1.0"
+description = "Intelligence genealogico-prestazionale per l'endurance equestre"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "pier-car" }]
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.44"]
+app = ["streamlit>=1.34", "pandas>=2.0", "plotly>=5.20"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+endurance-intel = "endurance_intel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["endurance_intel*"]
+
+[tool.setuptools.package-data]
+endurance_intel = ["store/schema.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
